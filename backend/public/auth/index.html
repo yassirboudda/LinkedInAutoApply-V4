@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoApply V2 — Sign In</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 30%, #4338ca 60%, #6366f1 100%);
+      display: flex; align-items: center; justify-content: center;
+      color: #f1f5f9;
+    }
+    .container {
+      text-align: center; max-width: 460px; width: 100%; padding: 20px;
+    }
+    .brand { margin-bottom: 28px; }
+    .brand h1 {
+      font-size: 32px; font-weight: 800; letter-spacing: -1px;
+      background: linear-gradient(135deg, #e0e7ff, #c7d2fe, #a5b4fc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .brand p { color: #a5b4fc; font-size: 14px; margin-top: 6px; font-weight: 500; }
+    #clerk-auth {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 16px; padding: 24px;
+      backdrop-filter: blur(12px);
+      min-height: 200px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .loading-msg { color: #a5b4fc; font-size: 14px; }
+    .loading-msg::after {
+      content: ''; display: inline-block; width: 14px; height: 14px;
+      border: 2px solid rgba(165,180,252,.3); border-top-color: #a5b4fc;
+      border-radius: 50%; animation: spin .7s linear infinite;
+      margin-left: 8px; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .status { margin-top: 16px; color: #a5b4fc; font-size: 13px; }
+    .status.error { color: #fca5a5; }
+    .footer {
+      margin-top: 32px; color: rgba(165,180,252,.5); font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="brand">
+      <h1>🚀 AutoApply V2</h1>
+      <p>AI-powered job application assistant</p>
+    </div>
+    <div id="clerk-auth">
+      <span class="loading-msg">Loading sign-in</span>
+    </div>
+    <div id="status" class="status"></div>
+    <div class="footer">
+      Sign in to access your career command center
+    </div>
+  </div>
+
+  <script>
+    const CLERK_PK = 'pk_test_c2luZ3VsYXItY3JpY2tldC0xNy5jbGVyay5hY2NvdW50cy5kZXYk';
+    const CLERK_FRONTEND_API = 'https://singular-cricket-17.clerk.accounts.dev';
+    const statusEl = document.getElementById('status');
+
+    function setStatus(msg, isError) {
+      statusEl.textContent = msg;
+      statusEl.className = 'status' + (isError ? ' error' : '');
+    }
+
+    async function handleSignedIn(clerk) {
+      setStatus('Authenticating...');
+      try {
+        const token = await clerk.session.getToken();
+        const res = await fetch('/api/auth/create-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ clerk_token: token })
+        });
+        if (!res.ok) throw new Error('Authentication failed');
+        const data = await res.json();
+        if (data.code) {
+          window.location.href = '/auth/callback.html?code=' + encodeURIComponent(data.code);
+        } else {
+          throw new Error('No auth code received');
+        }
+      } catch (err) {
+        setStatus('Error: ' + err.message, true);
+      }
+    }
+
+    // Load ClerkJS dynamically
+    const script = document.createElement('script');
+    script.setAttribute('data-clerk-publishable-key', CLERK_PK);
+    script.src = CLERK_FRONTEND_API + '/npm/@clerk/clerk-js@latest/dist/clerk.browser.js';
+    script.crossOrigin = 'anonymous';
+    script.addEventListener('load', async () => {
+      try {
+        await window.Clerk.load();
+        if (window.Clerk.user) {
+          // Already signed in
+          await handleSignedIn(window.Clerk);
+        } else {
+          document.getElementById('clerk-auth').innerHTML = '';
+          window.Clerk.mountSignIn(document.getElementById('clerk-auth'));
+          // Listen for sign-in completion
+          window.Clerk.addListener(async () => {
+            if (window.Clerk.user) {
+              await handleSignedIn(window.Clerk);
+            }
+          });
+        }
+      } catch (err) {
+        setStatus('Failed to load sign-in: ' + err.message, true);
+      }
+    });
+    script.addEventListener('error', () => {
+      setStatus('Failed to load authentication service', true);
+    });
+    document.head.appendChild(script);
+  </script>
+</body>
+</html>

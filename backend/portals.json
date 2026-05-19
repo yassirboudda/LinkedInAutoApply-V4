@@ -1,0 +1,30 @@
+{
+  "portals": [
+    { "company": "Mistral AI", "careers_url": "https://mistral.ai/careers", "api_type": "ashby", "api_url": "https://api.ashbyhq.com/posting-api/job-board/mistralai", "title_filters": "engineer,developer,ml,ai,platform" },
+    { "company": "Datadog", "careers_url": "https://careers.datadoghq.com", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/datadog/jobs", "title_filters": "engineer,developer,sre,architect" },
+    { "company": "Stripe", "careers_url": "https://stripe.com/jobs", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs", "title_filters": "engineer,developer,infra" },
+    { "company": "GitLab", "careers_url": "https://about.gitlab.com/jobs", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs", "title_filters": "engineer,developer,backend,frontend" },
+    { "company": "Figma", "careers_url": "https://www.figma.com/careers", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/figma/jobs", "title_filters": "engineer,developer" },
+    { "company": "Notion", "careers_url": "https://www.notion.so/careers", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/notion/jobs", "title_filters": "engineer,developer" },
+    { "company": "Vercel", "careers_url": "https://vercel.com/careers", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/vercel/jobs", "title_filters": "engineer,developer" },
+    { "company": "Anthropic", "careers_url": "https://www.anthropic.com/careers", "api_type": "ashby", "api_url": "https://api.ashbyhq.com/posting-api/job-board/anthropic", "title_filters": "engineer,developer,ml,ai,research" },
+    { "company": "OpenAI", "careers_url": "https://openai.com/careers", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/openai/jobs", "title_filters": "engineer,developer,ml,ai,research" },
+    { "company": "Hugging Face", "careers_url": "https://huggingface.co/jobs", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/huggingface/jobs", "title_filters": "engineer,developer,ml,nlp" },
+    { "company": "Cloudflare", "careers_url": "https://www.cloudflare.com/careers", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs", "title_filters": "engineer,developer" },
+    { "company": "Linear", "careers_url": "https://linear.app/careers", "api_type": "ashby", "api_url": "https://api.ashbyhq.com/posting-api/job-board/linear", "title_filters": "engineer,developer" },
+    { "company": "Ramp", "careers_url": "https://ramp.com/careers", "api_type": "ashby", "api_url": "https://api.ashbyhq.com/posting-api/job-board/ramp", "title_filters": "engineer,developer" },
+    { "company": "Deel", "careers_url": "https://www.deel.com/careers", "api_type": "ashby", "api_url": "https://api.ashbyhq.com/posting-api/job-board/deel", "title_filters": "engineer,developer" },
+    { "company": "Revolut", "careers_url": "https://www.revolut.com/careers", "api_type": "lever", "api_url": "https://api.lever.co/v0/postings/revolut", "title_filters": "engineer,developer,backend,frontend" },
+    { "company": "N26", "careers_url": "https://n26.com/en/careers", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/n26/jobs", "title_filters": "engineer,developer" },
+    { "company": "BlaBlaCar", "careers_url": "https://blog.blablacar.com/careers", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/blablacar/jobs", "title_filters": "engineer,developer,backend" },
+    { "company": "Doctolib", "careers_url": "https://careers.doctolib.com", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/doctolib/jobs", "title_filters": "engineer,developer" },
+    { "company": "Alan", "careers_url": "https://alan.com/careers", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/alan/jobs", "title_filters": "engineer,developer" },
+    { "company": "Qonto", "careers_url": "https://qonto.com/en/careers", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/qonto/jobs", "title_filters": "engineer,developer,backend" },
+    { "company": "Ledger", "careers_url": "https://www.ledger.com/careers", "api_type": "greenhouse", "api_url": "https://boards-api.greenhouse.io/v1/boards/ledger/jobs", "title_filters": "engineer,developer,embedded" },
+    { "company": "Scaleway", "careers_url": "https://careers.scaleway.com", "api_type": null, "api_url": null, "title_filters": "engineer,developer,cloud,devops" },
+    { "company": "OVHcloud", "careers_url": "https://careers.ovhcloud.com", "api_type": null, "api_url": null, "title_filters": "engineer,developer" },
+    { "company": "Criteo", "careers_url": "https://careers.criteo.com", "api_type": null, "api_url": null, "title_filters": "engineer,developer,ml,data" },
+    { "company": "Deezer", "careers_url": "https://www.deezer.com/company/careers", "api_type": null, "api_url": null, "title_filters": "engineer,developer,backend" }
+  ],
+  "globalKeywords": ["engineer", "developer", "backend", "frontend", "fullstack", "devops", "sre", "ml", "ai", "data", "platform", "architect"]
+}

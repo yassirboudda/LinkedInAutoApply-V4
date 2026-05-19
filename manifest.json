@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "AutoApply V2",
+  "version": "4.0.0",
+  "description": "AI-powered job application assistant — auto-apply to LinkedIn jobs, evaluate offers, scan portals, tailor CVs, negotiate salaries, and manage your full career pipeline.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "activeTab",
+    "scripting",
+    "notifications",
+    "offscreen",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://www.linkedin.com/*",
+    "https://api.mistral.ai/*",
+    "http://localhost:3456/*",
+    "http://137.220.61.167/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.linkedin.com/jobs/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "AutoApply V2",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["tesseract-worker.js", "dashboard.html", "dashboard.js"],
+      "matches": ["https://www.linkedin.com/*"]
+    }
+  ]
+}

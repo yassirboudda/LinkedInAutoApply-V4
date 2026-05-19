@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>AutoApply V2 — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --bg: #f5f1eb; --surface: #ffffff; --card: #faf8f4;
+      --accent: #6366f1; --accent-focus: #4f46e5; --accent2: #7c3aed;
+      --green: #16a34a; --orange: #ea580c; --red: #dc2626; --yellow: #ca8a04;
+      --info: #0284c7; --text: #1c1917; --text2: #57534e; --text3: #a8a29e;
+      --border: rgba(28,25,23,.09); --border-focus: rgba(99,102,241,.35);
+      --glass: rgba(255,255,255,.85); --glass-border: rgba(28,25,23,.04);
+      --radius: 14px; --radius-lg: 18px; --radius-sm: 10px;
+      --shadow-sm: 0 1px 3px rgba(28,25,23,.04);
+      --shadow: 0 4px 20px rgba(28,25,23,.06);
+      --shadow-lg: 0 12px 40px rgba(28,25,23,.09);
+      --gradient-primary: linear-gradient(135deg, #6366f1, #8b5cf6);
+      --gradient-surface: linear-gradient(135deg, #ffffff, #faf8f4);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+    
+    /* ── Layout ────────────────────────────────────────────────── */
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 240px; background: var(--surface); border-right: 1px solid var(--border);
+      padding: 0; flex-shrink: 0; display: flex; flex-direction: column;
+      backdrop-filter: blur(12px); position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .sidebar h2 {
+      font-size: 16px; font-weight: 700;
+      background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; letter-spacing: -0.3px;
+    }
+    .sidebar .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 16px; margin: 2px 8px;
+      cursor: pointer; color: var(--text2); transition: all .2s ease; font-size: 13px;
+      border-radius: var(--radius-sm); font-weight: 500; position: relative;
+    }
+    .sidebar .nav-item:hover { background: rgba(99,102,241,.06); color: var(--text); }
+    .sidebar .nav-item.active {
+      background: rgba(99,102,241,.1); color: var(--accent-focus); font-weight: 600;
+    }
+    .sidebar .nav-item.active::before {
+      content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+      width: 3px; height: 20px; border-radius: 0 3px 3px 0; background: var(--gradient-primary);
+    }
+    .sidebar .nav-item .badge {
+      margin-left: auto; background: var(--gradient-primary); color: white;
+      font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600;
+    }
+    .main { flex: 1; padding: 24px 32px; overflow-y: auto; max-width: 1400px; }
+    
+    /* ── Status bar ─────────────────────────────────────────────── */
+    .status-bar {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 24px;
+      padding: 14px 20px; background: var(--surface); border-radius: var(--radius);
+      font-size: 13px; border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+      font-weight: 500;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-dot.online { background: var(--green); box-shadow: 0 0 8px var(--green), 0 0 16px rgba(34,197,94,.3); animation: pulse-dot 2s infinite; }
+    .status-dot.offline { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+    
+    /* ── Cards & Stats ──────────────────────────────────────────── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--surface); border-radius: var(--radius);
+      padding: 22px; border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm); transition: all .25s cubic-bezier(.4,0,.2,1);
+      position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--gradient-primary); opacity: 0; transition: opacity .25s;
+    }
+    .stat-card:hover { border-color: var(--border-focus); box-shadow: var(--shadow); transform: translateY(-2px); }
+    .stat-card:hover::before { opacity: 1; }
+    .stat-card .label { font-size: 11px; color: var(--text3); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; }
+    .stat-card .value { font-size: 30px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+    .stat-card .value.blue { color: var(--accent-focus); }
+    .stat-card .value.green { color: var(--green); }
+    .stat-card .value.orange { color: var(--orange); }
+    .stat-card .value.purple { color: var(--accent2); }
+    .stat-card .value.red { color: var(--red); }
+    
+    /* ── Section panels ─────────────────────────────────────────── */
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .section h3 {
+      font-size: 20px; font-weight: 700; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px;
+    }
+    .section h3 .count { font-size: 13px; color: var(--text3); font-weight: 500; }
+    
+    /* ── Tables ─────────────────────────────────────────────────── */
+    .table-wrap {
+      background: var(--surface); border-radius: var(--radius);
+      border: 1px solid var(--border); overflow: hidden; margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: var(--card); padding: 14px 16px; text-align: left;
+      font-weight: 700; color: var(--text3); font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: 14px 16px; border-top: 1px solid var(--border); vertical-align: middle; }
+    tbody tr { transition: background .15s ease; }
+    tbody tr:hover { background: rgba(99,102,241,.04); }
+    tbody tr:last-child td { border-bottom: none; }
+    
+    /* ── Badges ──────────────────────────────────────────────────── */
+    .badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; gap: 5px; letter-spacing: .2px; }
+    .badge-pending { background: rgba(234,179,8,.1); color: var(--yellow); }
+    .badge-evaluated { background: rgba(99,102,241,.1); color: var(--accent-focus); }
+    .badge-applied { background: rgba(34,197,94,.1); color: var(--green); }
+    .badge-interview { background: rgba(168,85,247,.1); color: var(--accent2); }
+    .badge-offer { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.2); }
+    .badge-rejected { background: rgba(239,68,68,.08); color: var(--red); }
+    .badge-discarded { background: rgba(100,116,139,.08); color: var(--text3); }
+    .badge-responded { background: rgba(245,158,11,.1); color: var(--orange); }
+    .badge-skipped { background: rgba(100,116,139,.06); color: var(--text3); }
+
+    /* ── Score bar ───────────────────────────────────────────────── */
+    .score-bar { display: flex; align-items: center; gap: 8px; }
+    .score-bar .bar { flex: 1; height: 7px; background: rgba(148,163,184,.1); border-radius: 6px; overflow: hidden; }
+    .score-bar .bar .fill { height: 100%; border-radius: 6px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+    .score-bar .num { font-size: 12px; font-weight: 700; min-width: 32px; text-align: right; }
+    
+    /* ── Buttons ─────────────────────────────────────────────────── */
+    .btn {
+      padding: 10px 20px; border-radius: var(--radius-sm); border: none;
+      cursor: pointer; font-size: 13px; font-weight: 600; transition: all .2s cubic-bezier(.4,0,.2,1);
+      font-family: inherit; display: inline-flex; align-items: center; gap: 7px;
+      position: relative; overflow: hidden;
+    }
+    .btn:active { transform: scale(.96); }
+    .btn-primary {
+      background: var(--gradient-primary); color: white;
+      box-shadow: 0 2px 8px rgba(99,102,241,.25);
+    }
+    .btn-primary:hover { box-shadow: 0 6px 20px rgba(99,102,241,.35); transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); background: rgba(99,102,241,.04); }
+    .btn-sm { padding: 7px 14px; font-size: 12px; }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+    .btn-danger:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(239,68,68,.3); }
+    
+    .toolbar { display: flex; gap: 10px; margin-bottom: 20px; align-items: center; flex-wrap: wrap; }
+    .toolbar select, .toolbar input {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: var(--radius-sm); font-size: 13px;
+      font-family: inherit; transition: border-color .2s;
+    }
+    .toolbar select:focus, .toolbar input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+    
+    /* ── Forms ───────────────────────────────────────────────────── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .form-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 12px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+    .form-group input, .form-group textarea, .form-group select {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px;
+      font-family: inherit; transition: all .2s;
+    }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,.15);
+    }
+    .form-group input::placeholder, .form-group textarea::placeholder { color: var(--text3); }
+    .form-group textarea { min-height: 80px; resize: vertical; }
+    .form-group.full { grid-column: 1 / -1; }
+    
+    /* ── Modal ───────────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5);
+      backdrop-filter: blur(8px); display: none; align-items: center;
+      justify-content: center; z-index: 100; animation: overlayIn .2s ease;
+    }
+    @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius-lg);
+      border: 1px solid var(--border); padding: 32px; max-width: 680px;
+      width: 92%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg);
+      animation: modalIn .25s cubic-bezier(.4,0,.2,1);
+    }
+    @keyframes modalIn { from { opacity: 0; transform: scale(.95) translateY(12px); } to { opacity: 1; transform: none; } }
+    .modal h3 { margin-bottom: 24px; font-size: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+    
+    /* ── Report ──────────────────────────────────────────────────── */
+    .report {
+      background: var(--card); border-radius: var(--radius); padding: 20px;
+      margin-bottom: 16px; font-size: 13px; line-height: 1.7; white-space: pre-wrap;
+      border: 1px solid var(--border);
+    }
+    .report h4 { color: var(--accent-focus); margin-bottom: 10px; font-size: 15px; }
+    
+    /* ── Scores radar ────────────────────────────────────────────── */
+    .scores-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+    .score-row { display: flex; align-items: center; gap: 10px; }
+    .score-label { font-size: 12px; color: var(--text2); width: 130px; font-weight: 500; }
+    .score-value { font-size: 13px; font-weight: 700; width: 24px; text-align: center; }
+    .score-dots { display: flex; gap: 3px; }
+    .score-dots .dot { width: 14px; height: 14px; border-radius: 4px; background: rgba(148,163,184,.08); transition: background .2s; }
+    .score-dots .dot.filled { background: var(--accent); }
+    .score-dots .dot.filled.high { background: var(--green); }
+    .score-dots .dot.filled.low { background: var(--red); }
+    
+    /* ── Responsive ─────────────────────────────────────────────── */
+    @media (max-width: 800px) {
+      .sidebar { width: 64px; }
+      .sidebar h2, .sidebar .nav-item span:not(.icon), .nav-group-label { display: none; }
+      .sidebar .nav-item .badge { display: none; }
+      .sidebar .nav-item { justify-content: center; margin: 2px 4px; padding: 10px; }
+      .sidebar-header { padding: 12px 8px; justify-content: center; }
+      .theme-toggle { width: 32px; height: 32px; font-size: 14px; }
+      .main { padding: 16px; }
+    }
+    
+    /* Text utilities */
+    .text-muted { color: var(--text2); }
+    .text-sm { font-size: 12px; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+    a { color: var(--accent-focus); text-decoration: none; transition: color .15s; }
+    a:hover { color: var(--accent2); }
+    .empty-state { text-align: center; padding: 56px 24px; color: var(--text3); }
+    .empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: .5; }
+    .empty-state p { max-width: 360px; margin: 0 auto; line-height: 1.6; }
+    .loading { text-align: center; padding: 32px; color: var(--text2); }
+    .loading::after { content: ''; display: inline-block; width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; margin-left: 8px; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Toast ───────────────────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 24px 14px 20px; font-size: 13px; z-index: 200; display: none;
+      box-shadow: var(--shadow-lg); backdrop-filter: blur(12px);
+      animation: toastIn .35s cubic-bezier(.4,0,.2,1); font-weight: 500;
+      max-width: 400px;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(.95); } to { opacity: 1; transform: none; } }
+    .toast.show { display: flex; align-items: center; gap: 8px; }
+    .toast.success { border-left: 4px solid var(--green); }
+    .toast.success::before { content: '\2713'; color: var(--green); font-weight: 700; font-size: 16px; }
+    .toast.error { border-left: 4px solid var(--red); }
+    .toast.error::before { content: '\2717'; color: var(--red); font-weight: 700; font-size: 16px; }
+
+    /* ── Setup Wizard ─────────────────────────────────────────── */
+    .wizard {
+      background: var(--surface); border-radius: var(--radius-lg);
+      border: 1px solid var(--border-focus); padding: 28px;
+      margin-bottom: 24px; box-shadow: var(--shadow), 0 0 40px rgba(99,102,241,.06);
+    }
+    .wizard h3 {
+      background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; margin-bottom: 20px; font-size: 22px;
+    }
+    .wizard-steps { display: flex; gap: 6px; margin-bottom: 24px; }
+    .wizard-step {
+      flex: 1; padding: 12px; text-align: center; border-radius: var(--radius-sm);
+      background: var(--card); border: 1px solid var(--border); font-size: 12px;
+      cursor: pointer; transition: all .25s ease; font-weight: 600;
+    }
+    .wizard-step:hover { border-color: var(--text3); }
+    .wizard-step.active { background: var(--gradient-primary); color: white; border-color: transparent; box-shadow: 0 2px 12px rgba(99,102,241,.3); }
+    .wizard-step.done { background: rgba(34,197,94,.15); color: var(--green); border-color: rgba(34,197,94,.3); }
+    .wizard-step .step-num { font-size: 18px; font-weight: 800; display: block; margin-bottom: 2px; }
+    .wizard-content { min-height: 120px; }
+    .wizard-content .form-grid { margin-top: 16px; }
+
+    /* ── Quick Actions ────────────────────────────────────────── */
+    .quick-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .quick-action {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 16px; cursor: pointer;
+      transition: all .3s cubic-bezier(.4,0,.2,1); text-align: center;
+      position: relative;
+    }
+    .quick-action:hover {
+      border-color: var(--accent); transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(99,102,241,.1);
+    }
+    .quick-action .qa-icon {
+      font-size: 28px; margin-bottom: 10px; display: inline-flex;
+      width: 52px; height: 52px; align-items: center; justify-content: center;
+      border-radius: 14px; background: rgba(99,102,241,.06);
+    }
+    .quick-action:hover .qa-icon { background: rgba(99,102,241,.12); }
+    .quick-action .qa-title { font-size: 13px; font-weight: 700; }
+    .quick-action .qa-desc { font-size: 11px; color: var(--text3); margin-top: 6px; line-height: 1.5; }
+
+    /* ── Score Guide ──────────────────────────────────────────── */
+    .score-guide { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+    .score-guide .sg { padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .sg.excellent { background: rgba(34,197,94,.1); color: var(--green); }
+    .sg.good { background: rgba(99,102,241,.1); color: var(--accent-focus); }
+    .sg.decent { background: rgba(234,179,8,.1); color: var(--yellow); }
+    .sg.skip { background: rgba(239,68,68,.1); color: var(--red); }
+
+    /* ── Suggestion box ──────────────────────────────────────── */
+    .suggestion-box {
+      background: var(--surface); border: 1px solid rgba(168,85,247,.2);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 20px;
+      box-shadow: 0 0 24px rgba(168,85,247,.04);
+    }
+    .suggestion-box h4 { color: var(--accent2); margin-bottom: 10px; font-size: 14px; font-weight: 700; }
+    .suggestion-box ul { list-style: none; padding: 0; }
+    .suggestion-box li { padding: 7px 0; font-size: 13px; display: flex; align-items: center; gap: 8px; color: var(--text2); }
+    .suggestion-box li::before { content: '→'; color: var(--accent2); font-weight: 700; }
+
+    /* ── Card container (for form sections) ──────────────────── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow-sm);
+    }
+
+    /* ── Scrollbar ───────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--text3); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text2); }
+
+    /* ── Selection ───────────────────────────────────────────── */
+    ::selection { background: rgba(99,102,241,.3); }
+
+    /* ── Dark theme ───────────────────────────────────────────── */
+    [data-theme="dark"] {
+      --bg: #0f172a; --surface: #1e293b; --card: #1e293b;
+      --accent: #818cf8; --accent-focus: #a5b4fc; --accent2: #c084fc;
+      --green: #4ade80; --orange: #fb923c; --red: #f87171; --yellow: #facc15;
+      --info: #38bdf8; --text: #f1f5f9; --text2: #94a3b8; --text3: #64748b;
+      --border: rgba(148,163,184,.15); --border-focus: rgba(129,140,248,.5);
+      --glass: rgba(15,23,42,.85); --glass-border: rgba(148,163,184,.08);
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.3);
+      --shadow: 0 4px 20px rgba(0,0,0,.3);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,.4);
+      --gradient-primary: linear-gradient(135deg, #818cf8, #c084fc);
+      --gradient-surface: linear-gradient(135deg, #1e293b, #334155);
+    }
+
+    /* Light marble body texture */
+    [data-theme="light"] body {
+      background-image:
+        radial-gradient(ellipse at 20% 50%, rgba(218,210,196,.25) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(210,202,190,.2) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 80%, rgba(215,206,194,.15) 0%, transparent 50%);
+    }
+
+    /* ── Theme toggle ──────────────────────────────────────────── */
+    .sidebar-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 16px 16px; border-bottom: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .sidebar-header h2 { padding: 0; border-bottom: none; margin-bottom: 0; }
+    .theme-toggle {
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; transition: all .25s ease; flex-shrink: 0;
+    }
+    .theme-toggle:hover { border-color: var(--accent); transform: scale(1.1); box-shadow: var(--shadow); }
+
+    /* ── Sidebar groups ────────────────────────────────────────── */
+    .nav-group-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.2px; color: var(--text3); padding: 18px 20px 6px; user-select: none;
+    }
+    .sidebar-spacer { flex: 1; min-height: 12px; }
+
+    /* ── Page header ──────────────────────────────────────────── */
+    .section h3 {
+      font-size: 22px; font-weight: 800; margin-bottom: 24px;
+      display: flex; align-items: center; gap: 10px; letter-spacing: -0.4px;
+    }
+
+    /* ── Form polish ─────────────────────────────────────────── */
+    .form-group input, .form-group textarea, .form-group select {
+      background: var(--card); border: 1.5px solid var(--border); color: var(--text);
+      padding: 11px 14px; border-radius: var(--radius-sm); font-size: 13px;
+      font-family: inherit; transition: all .2s cubic-bezier(.4,0,.2,1);
+    }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(99,102,241,.1);
+    }
+    .form-group input:hover, .form-group textarea:hover, .form-group select:hover {
+      border-color: var(--text3);
+    }
+
+    /* ── Card padding helper ─────────────────────────────────── */
+    .card { padding: 24px; }
+
+    /* ── Smooth page transition ──────────────────────────────── */
+    .section.active { animation: fadeSlideIn .3s cubic-bezier(.4,0,.2,1); }
+    @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    /* ── Auth Gate ────────────────────────────────────────────── */
+    .auth-gate {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      animation: fadeIn .3s ease;
+    }
+    .auth-gate-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 24px; padding: 40px; width: 460px; max-width: 95vw;
+      box-shadow: 0 20px 60px rgba(0,0,0,.12);
+      text-align: center;
+    }
+    .auth-gate-brand { margin-bottom: 28px; }
+    .auth-gate-brand h1 {
+      font-size: 28px; font-weight: 800; letter-spacing: -0.5px;
+      background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .auth-gate-brand p { color: var(--text2); font-size: 13px; margin-top: 6px; }
+    .auth-tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--card); border-radius: var(--radius-sm); padding: 4px; }
+    .auth-tab {
+      flex: 1; padding: 10px; border: none; border-radius: 8px; cursor: pointer;
+      font-size: 13px; font-weight: 600; background: transparent; color: var(--text2);
+      font-family: inherit; transition: all .2s;
+    }
+    .auth-tab.active { background: var(--surface); color: var(--accent-focus); box-shadow: var(--shadow-sm); }
+    .auth-tab:hover:not(.active) { color: var(--text); }
+    .auth-panel { display: none; text-align: left; }
+    .auth-panel.active { display: block; animation: fadeSlideIn .25s ease; }
+    .auth-divider {
+      display: flex; align-items: center; gap: 12px; margin: 20px 0;
+      font-size: 12px; color: var(--text3); font-weight: 500;
+    }
+    .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .btn-clerk {
+      width: 100%; padding: 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+      cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit;
+      background: var(--surface); color: var(--text); transition: all .2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-clerk:hover { border-color: var(--accent); color: var(--accent); background: rgba(99,102,241,.04); transform: translateY(-1px); }
+    .auth-msg { margin-top: 8px; font-size: 12px; color: var(--red); min-height: 18px; }
+
+    /* ── Sidebar user info ───────────────────────────────────── */
+    .sidebar-user {
+      padding: 12px 16px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-user-avatar {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--gradient-primary); color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; flex-shrink: 0;
+    }
+    .sidebar-user-info { flex: 1; min-width: 0; }
+    .sidebar-user-name { font-size: 12px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sidebar-user-email { font-size: 10px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sidebar-user-logout {
+      background: none; border: none; cursor: pointer; color: var(--text3);
+      font-size: 14px; padding: 4px; border-radius: 6px; transition: all .2s;
+    }
+    .sidebar-user-logout:hover { color: var(--red); background: rgba(239,68,68,.08); }
+  </style>
+</head>
+<body>
+
+<!-- ═══ AUTH GATE (shown when not logged in) ═══ -->
+<div class="auth-gate" id="auth-gate">
+  <div class="auth-gate-card">
+    <div class="auth-gate-brand">
+      <h1>🚀 AutoApply V2</h1>
+      <p>Sign in to access your AI-powered career command center</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="gate-tab-login" data-auth-tab="login">Log In</button>
+      <button class="auth-tab" id="gate-tab-register" data-auth-tab="register">Register</button>
+    </div>
+
+    <div class="auth-panel active" id="auth-login-panel">
+      <div class="form-group" style="margin-bottom:10px">
+        <label>Email</label>
+        <input id="gate-login-email" type="email" placeholder="you@example.com">
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>Password</label>
+        <input id="gate-login-pass" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary" id="gate-login-btn" style="width:100%">Log In</button>
+      <div class="auth-msg" id="gate-login-msg"></div>
+    </div>
+
+    <div class="auth-panel" id="auth-register-panel">
+      <div class="form-group" style="margin-bottom:10px">
+        <label>Name</label>
+        <input id="gate-reg-name" placeholder="Your Name">
+      </div>
+      <div class="form-group" style="margin-bottom:10px">
+        <label>Email</label>
+        <input id="gate-reg-email" type="email" placeholder="you@example.com">
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>Password (8+ chars)</label>
+        <input id="gate-reg-pass" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary" id="gate-register-btn" style="width:100%">Create Account</button>
+      <div class="auth-msg" id="gate-reg-msg"></div>
+    </div>
+
+    <div class="auth-divider">or</div>
+
+    <button class="btn-clerk" id="gate-clerk-btn">
+      🔐 Sign in with Clerk
+    </button>
+  </div>
+</div>
+
+<div class="app">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <h2>🚀 AutoApply V2</h2>
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme"><span class="theme-icon">🌙</span></button>
+    </div>
+    <div class="nav-item active" data-section="overview"><span class="icon">📊</span><span>Overview</span></div>
+    <div class="nav-group-label">Job Search</div>
+    <div class="nav-item" data-section="pipeline"><span class="icon">📋</span><span>Pipeline</span><span class="badge" id="badge-pipeline">0</span></div>
+    <div class="nav-item" data-section="auto-pipeline"><span class="icon">🔄</span><span>Auto-Pipeline</span></div>
+    <div class="nav-item" data-section="applications"><span class="icon">✉️</span><span>Applications</span></div>
+    <div class="nav-item" data-section="portals"><span class="icon">🔍</span><span>Portals</span></div>
+    <div class="nav-group-label">AI Tools</div>
+    <div class="nav-item" data-section="evaluations"><span class="icon">⚡</span><span>Evaluations</span></div>
+    <div class="nav-item" data-section="cv"><span class="icon">📄</span><span>CV / Resume</span></div>
+    <div class="nav-item" data-section="cover-letters"><span class="icon">✍️</span><span>Cover Letters</span></div>
+    <div class="nav-item" data-section="interview"><span class="icon">🎯</span><span>Interview Prep</span></div>
+    <div class="nav-item" data-section="outreach"><span class="icon">💬</span><span>Outreach</span></div>
+    <div class="nav-group-label">Strategy</div>
+    <div class="nav-item" data-section="analytics"><span class="icon">📉</span><span>Analytics</span></div>
+    <div class="nav-item" data-section="research"><span class="icon">🔬</span><span>Research</span></div>
+    <div class="nav-item" data-section="compare"><span class="icon">⚖️</span><span>Compare</span></div>
+    <div class="nav-item" data-section="negotiation"><span class="icon">💰</span><span>Negotiation</span></div>
+    <div class="nav-item" data-section="stories"><span class="icon">📖</span><span>Story Bank</span></div>
+    <div class="nav-group-label">Growth</div>
+    <div class="nav-item" data-section="training"><span class="icon">🎓</span><span>Training</span></div>
+    <div class="nav-item" data-section="projects"><span class="icon">🛠️</span><span>Projects</span></div>
+    <div class="sidebar-spacer"></div>
+    <div class="nav-group-label">Account</div>
+    <div class="nav-item" data-section="profile"><span class="icon">👤</span><span>Profile</span></div>
+    <div class="nav-item" data-section="sessions"><span class="icon">📈</span><span>Sessions</span></div>
+    <div class="nav-item" data-section="subscription"><span class="icon">💎</span><span>Subscription</span></div>
+    <div class="nav-item" data-section="account"><span class="icon">🔐</span><span>Account</span></div>
+    <div class="sidebar-user" id="sidebar-user" style="display:none">
+      <div class="sidebar-user-avatar" id="sidebar-user-initial">?</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name" id="sidebar-user-name">—</div>
+        <div class="sidebar-user-email" id="sidebar-user-email">—</div>
+      </div>
+      <button class="sidebar-user-logout" onclick="acctLogout()" title="Log out">⏻</button>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="status-bar">
+      <span class="status-dot" id="backend-dot"></span>
+      <span id="backend-status">Checking backend...</span>
+      <span style="margin-left:auto" class="text-sm text-muted" id="backend-version"></span>
+    </div>
+
+    <!-- ═══ SETUP WIZARD (shown once until profile is configured) ═══ -->
+    <div id="setup-wizard" style="display:none">
+      <div class="wizard">
+        <h3>🚀 Welcome! Let's set up your career command center</h3>
+        <div class="wizard-steps">
+          <div class="wizard-step active" data-wstep="1" onclick="goWizardStep(1)"><span class="step-num">1</span>Profile</div>
+          <div class="wizard-step" data-wstep="2" onclick="goWizardStep(2)"><span class="step-num">2</span>Skills & CV</div>
+          <div class="wizard-step" data-wstep="3" onclick="goWizardStep(3)"><span class="step-num">3</span>Strategy</div>
+          <div class="wizard-step" data-wstep="4" onclick="goWizardStep(4)"><span class="step-num">4</span>Ready!</div>
+        </div>
+        <div class="wizard-content" id="wizard-content">
+          <!-- Step 1: Basic profile -->
+          <div class="wizard-page" id="wiz-1">
+            <p style="color:var(--text2);margin-bottom:12px">Tell us the basics so we can personalize everything for you.</p>
+            <div class="form-grid">
+              <div class="form-group"><label>Full Name *</label><input id="wiz-name" placeholder="Jean Dupont"></div>
+              <div class="form-group"><label>Email *</label><input id="wiz-email" type="email" placeholder="jean@example.com"></div>
+              <div class="form-group"><label>Phone</label><input id="wiz-phone" placeholder="+33 6 12 34 56 78"></div>
+              <div class="form-group"><label>Location</label><input id="wiz-location" placeholder="Paris, France"></div>
+              <div class="form-group"><label>LinkedIn URL</label><input id="wiz-linkedin" placeholder="https://linkedin.com/in/..."></div>
+              <div class="form-group"><label>Current Title</label><input id="wiz-title" placeholder="Senior Software Engineer"></div>
+            </div>
+          </div>
+          <!-- Step 2: Skills & CV -->
+          <div class="wizard-page" id="wiz-2" style="display:none">
+            <p style="color:var(--text2);margin-bottom:12px">Your skills and experience help us match you to the right jobs and tailor your CV.</p>
+            <div class="form-grid">
+              <div class="form-group"><label>Experience (comma-separated)</label><input id="wiz-experience" placeholder="5 years Python, 3 years React, 2 years AWS"></div>
+              <div class="form-group"><label>Key Skills (comma-separated)</label><input id="wiz-skills" placeholder="Python, TypeScript, Docker, Kubernetes, ML"></div>
+              <div class="form-group"><label>Education</label><input id="wiz-education" placeholder="MSc Computer Science, Université Paris"></div>
+              <div class="form-group"><label>Languages Spoken</label><input id="wiz-languages" placeholder="French (native), English (fluent), German (B2)"></div>
+              <div class="form-group full"><label>Paste your CV text (or write a brief summary)</label>
+                <textarea id="wiz-cv" style="min-height:120px" placeholder="Paste your full CV text here. The AI will use this to match you to jobs and generate tailored versions."></textarea>
+              </div>
+            </div>
+          </div>
+          <!-- Step 3: Strategy -->
+          <div class="wizard-page" id="wiz-3" style="display:none">
+            <p style="color:var(--text2);margin-bottom:12px">Help the AI understand your career goals and what makes you unique.</p>
+            <div class="form-grid">
+              <div class="form-group"><label>Target Roles (comma-separated)</label><input id="wiz-targets" placeholder="Senior AI Engineer, ML Platform Lead, Tech Lead"></div>
+              <div class="form-group"><label>Salary Expectation</label><input id="wiz-salary" placeholder="70,000 - 90,000 EUR"></div>
+              <div class="form-group"><label>Availability</label><input id="wiz-availability" placeholder="Immediately / 1 month notice"></div>
+              <div class="form-group"><label>Visa / Work Authorization</label><input id="wiz-visa" placeholder="EU citizen / Work permit required"></div>
+              <div class="form-group full"><label>Your Career Story (why are you looking? what's your superpower?)</label>
+                <textarea id="wiz-narrative" style="min-height:80px" placeholder="E.g.: After 5 years building ML pipelines at a startup, I'm looking for a senior role where I can lead a team and work on production AI systems. My superpower is turning research prototypes into reliable production services."></textarea>
+              </div>
+              <div class="form-group full"><label>Top 3 Proof Points (quantified achievements)</label>
+                <textarea id="wiz-proofs" placeholder="1. Reduced inference latency by 40% serving 2M requests/day\n2. Built ML pipeline processing 50TB/month on AWS\n3. Led migration from monolith to microservices (6-person team)"></textarea>
+              </div>
+            </div>
+          </div>
+          <!-- Step 4: Ready -->
+          <div class="wizard-page" id="wiz-4" style="display:none">
+            <div style="text-align:center;padding:20px">
+              <div style="font-size:48px;margin-bottom:12px">🎉</div>
+              <h3 style="color:var(--green)">You're all set!</h3>
+              <p style="color:var(--text2);margin-top:8px">Your career command center is ready. Here's what you can do next:</p>
+              <div class="quick-actions" style="margin-top:20px">
+                <div class="quick-action" onclick="closeWizardAndGo('auto-pipeline')"><div class="qa-icon">🔄</div><div class="qa-title">Evaluate a Job</div><div class="qa-desc">Paste a job description to get a full analysis</div></div>
+                <div class="quick-action" onclick="closeWizardAndGo('portals')"><div class="qa-icon">🔍</div><div class="qa-title">Scan Job Portals</div><div class="qa-desc">Auto-discover jobs from 45+ companies</div></div>
+                <div class="quick-action" onclick="closeWizardAndGo('stories')"><div class="qa-icon">📖</div><div class="qa-title">Build Story Bank</div><div class="qa-desc">Add your best STAR stories for interviews</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:16px" id="wizard-nav">
+          <button class="btn btn-secondary" id="wiz-prev" onclick="wizardPrev()" style="visibility:hidden">← Back</button>
+          <button class="btn btn-primary" id="wiz-next" onclick="wizardNext()">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ OVERVIEW ═══ -->
+    <div class="section active" id="sec-overview">
+      <h3>📊 Dashboard Overview</h3>
+
+      <!-- Smart suggestions -->
+      <div class="suggestion-box" id="suggestions-box" style="display:none">
+        <h4>💡 Suggested Next Steps</h4>
+        <ul id="suggestions-list"></ul>
+      </div>
+
+      <div class="stats-grid" id="overview-stats"></div>
+
+      <!-- Score interpretation guide -->
+      <div style="margin-bottom:16px">
+        <h4 style="font-size:13px;color:var(--text2);margin-bottom:6px">Score Guide</h4>
+        <div class="score-guide">
+          <span class="sg excellent">4.5+ Excellent match</span>
+          <span class="sg good">4.0–4.4 Good match</span>
+          <span class="sg decent">3.5–3.9 Worth considering</span>
+          <span class="sg skip">Below 3.5 Skip</span>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <h4 style="font-size:14px;margin-bottom:10px">Quick Actions</h4>
+      <div class="quick-actions">
+        <div class="quick-action" onclick="navigateTo('auto-pipeline')"><div class="qa-icon">🔄</div><div class="qa-title">Auto-Pipeline</div><div class="qa-desc">Paste a JD → get CV + cover letter + evaluation</div></div>
+        <div class="quick-action" onclick="navigateTo('portals')"><div class="qa-icon">🔍</div><div class="qa-title">Scan Portals</div><div class="qa-desc">Discover new jobs from 45+ companies</div></div>
+        <div class="quick-action" onclick="navigateTo('cv')"><div class="qa-icon">📄</div><div class="qa-title">Generate CV</div><div class="qa-desc">AI-tailored, ATS-optimized resume</div></div>
+        <div class="quick-action" onclick="navigateTo('analytics')"><div class="qa-icon">📉</div><div class="qa-title">View Analytics</div><div class="qa-desc">Conversion funnel, gaps, insights</div></div>
+        <div class="quick-action" onclick="navigateTo('research')"><div class="qa-icon">🔬</div><div class="qa-title">Research Company</div><div class="qa-desc">Deep 6-axis company analysis</div></div>
+        <div class="quick-action" onclick="navigateTo('stories')"><div class="qa-icon">📖</div><div class="qa-title">Story Bank</div><div class="qa-desc">Build interview stories (STAR+R)</div></div>
+      </div>
+
+      <h3 style="margin-top:20px">Recent Activity</h3>
+      <div class="table-wrap">
+        <table><thead><tr><th>Job</th><th>Company</th><th>Status</th><th>Score</th><th>Date</th></tr></thead>
+        <tbody id="overview-recent"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ═══ PIPELINE ═══ -->
+    <div class="section" id="sec-pipeline">
+      <h3>📋 Job Pipeline <span class="count" id="pipeline-count"></span></h3>
+      <div class="toolbar">
+        <select id="pipeline-filter"><option value="">All Statuses</option>
+          <option value="pending">Pending</option><option value="evaluated">Evaluated</option>
+          <option value="applied">Applied</option><option value="responded">Responded</option>
+          <option value="interview">Interview</option><option value="offer">Offer</option>
+          <option value="rejected">Rejected</option><option value="discarded">Discarded</option>
+        </select>
+        <input type="text" id="pipeline-search" placeholder="Search company...">
+        <button class="btn btn-primary btn-sm" onclick="openAddJobModal()">+ Add Job</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadPipeline()">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th></th><th>Title</th><th>Company</th><th>Status</th><th>Score</th><th>Source</th><th>Actions</th></tr></thead>
+        <tbody id="pipeline-body"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ═══ EVALUATIONS ═══ -->
+    <div class="section" id="sec-evaluations">
+      <h3>⚡ Job Evaluations</h3>
+      <div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="openEvaluateModal()">Evaluate a Job</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadEvaluations()">Refresh</button>
+      </div>
+      <div id="evaluations-list"></div>
+    </div>
+
+    <!-- ═══ APPLICATIONS ═══ -->
+    <div class="section" id="sec-applications">
+      <h3>✉️ Applications</h3>
+      <div class="toolbar">
+        <select id="app-filter-method"><option value="">All Methods</option>
+          <option value="easy_apply">Easy Apply</option><option value="external">External</option>
+          <option value="email">Email</option><option value="manual">Manual</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="loadApplications()">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Job</th><th>Company</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody id="applications-body"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ═══ PORTALS ═══ -->
+    <div class="section" id="sec-portals">
+      <h3>🔍 Portal Scanner</h3>
+      <div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="openAddPortalModal()">+ Add Portal</button>
+        <button class="btn btn-primary btn-sm" onclick="runScan()">🔎 Scan Now</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadPortals()">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Company</th><th>Careers URL</th><th>API</th><th>Last Scan</th><th>Actions</th></tr></thead>
+        <tbody id="portals-body"></tbody></table>
+      </div>
+      <div id="scan-results" style="margin-top:16px"></div>
+    </div>
+
+    <!-- ═══ CV ═══ -->
+    <div class="section" id="sec-cv">
+      <h3>📄 Generated CVs</h3>
+      <div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="openGenerateCvModal()">Generate CV</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadCvVersions()">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Job</th><th>Company</th><th>Keywords</th><th>Coverage</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody id="cv-body"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ═══ COVER LETTERS ═══ -->
+    <div class="section" id="sec-cover-letters">
+      <h3>✍️ Cover Letters</h3>
+      <div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="openGenerateCoverLetterModal()">Generate Cover Letter</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadCoverLetters()">Refresh</button>
+      </div>
+      <div id="cover-letters-list"></div>
+    </div>
+
+    <!-- ═══ INTERVIEW PREP ═══ -->
+    <div class="section" id="sec-interview">
+      <h3>🎯 Interview Preparation</h3>
+      <div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="openInterviewPrepModal()">Generate Prep</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadInterviewPreps()">Refresh</button>
+      </div>
+      <div id="interview-list"></div>
+    </div>
+
+    <!-- ═══ COMPARE ═══ -->
+    <div class="section" id="sec-compare">
+      <h3>⚖️ Offer Comparison</h3>
+      <div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="runComparison()">Compare Selected</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadRankable()">Refresh</button>
+      </div>
+      <div id="compare-selection"></div>
+      <div id="compare-results" style="margin-top:16px"></div>
+    </div>
+
+    <!-- ═══ AUTO-PIPELINE ═══ -->
+    <div class="section" id="sec-auto-pipeline">
+      <h3>🔄 Auto-Pipeline <span class="count">— Paste a JD, get everything generated</span></h3>
+      <div class="card" style="padding:20px">
+        <div class="form-grid">
+          <div class="form-group"><label>Job Title</label><input id="ap-title" placeholder="Senior Engineer"></div>
+          <div class="form-group"><label>Company</label><input id="ap-company" placeholder="Acme Corp"></div>
+          <div class="form-group"><label>URL (optional)</label><input id="ap-url" placeholder="https://..."></div>
+        </div>
+        <div class="form-group full" style="margin-top:12px">
+          <label>Job Description</label>
+          <textarea id="ap-description" style="min-height:150px" placeholder="Paste the full job description here..."></textarea>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:8px">
+          <label><input type="checkbox" id="ap-skip-cv"> Skip CV</label>
+          <label><input type="checkbox" id="ap-skip-cl"> Skip Cover Letter</label>
+          <label><input type="checkbox" id="ap-skip-answers"> Skip Draft Answers</label>
+        </div>
+        <div class="toolbar" style="margin-top:16px">
+          <button class="btn btn-primary" onclick="runAutoPipeline()">🚀 Run Full Pipeline</button>
+        </div>
+      </div>
+      <div id="ap-results" style="margin-top:16px"></div>
+    </div>
+
+    <!-- ═══ OUTREACH ═══ -->
+    <div class="section" id="sec-outreach">
+      <h3>💬 LinkedIn Outreach <span class="count" id="outreach-count"></span></h3>
+      <div class="card" style="padding:20px">
+        <div class="form-grid">
+          <div class="form-group"><label>Job Title</label><input id="or-title" placeholder="Senior Engineer"></div>
+          <div class="form-group"><label>Company</label><input id="or-company" placeholder="Acme Corp"></div>
+        </div>
+        <div class="form-group full" style="margin-top:12px">
+          <label>Job Description</label>
+          <textarea id="or-description" style="min-height:80px" placeholder="Brief job context..."></textarea>
+        </div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn btn-primary btn-sm" onclick="generateOutreach()">Generate Messages</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadOutreach()">Refresh</button>
+        </div>
+      </div>
+      <div id="outreach-list" style="margin-top:16px"></div>
+    </div>
+
+    <!-- ═══ STORY BANK ═══ -->
+    <div class="section" id="sec-stories">
+      <h3>📖 Story Bank <span class="count" id="stories-count"></span></h3>
+      <div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="showAddStoryForm()">+ Add Story</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadStories()">Refresh</button>
+      </div>
+      <div id="story-form" style="display:none;margin-top:12px" class="card" style="padding:16px">
+        <div class="form-grid">
+          <div class="form-group full"><label>Title</label><input id="st-title" placeholder="Led cloud migration project"></div>
+          <div class="form-group full"><label>Situation</label><textarea id="st-situation" placeholder="Describe the context..."></textarea></div>
+          <div class="form-group full"><label>Task</label><textarea id="st-task" placeholder="What was your responsibility?"></textarea></div>
+          <div class="form-group full"><label>Action</label><textarea id="st-action" placeholder="What did you do?"></textarea></div>
+          <div class="form-group full"><label>Result</label><textarea id="st-result" placeholder="What was the outcome? Use metrics."></textarea></div>
+          <div class="form-group full"><label>Reflection</label><textarea id="st-reflection" placeholder="What did you learn?"></textarea></div>
+          <div class="form-group"><label>Competencies (comma-separated)</label><input id="st-competencies" placeholder="leadership, cloud, migration"></div>
+          <div class="form-group"><label>Tags (comma-separated)</label><input id="st-tags" placeholder="AWS, Docker, team"></div>
+        </div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn btn-primary btn-sm" onclick="saveStory()">Save Story</button>
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('story-form').style.display='none'">Cancel</button>
+        </div>
+      </div>
+      <div id="stories-list" style="margin-top:16px"></div>
+    </div>
+
+    <!-- ═══ ANALYTICS ═══ -->
+    <div class="section" id="sec-analytics">
+      <h3>📉 Analytics & Insights</h3>
+      <div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="loadAnalytics()">Refresh All</button>
+      </div>
+      <div style="margin-top:16px">
+        <h4 style="color:var(--accent);margin-bottom:12px">Conversion Funnel</h4>
+        <div id="analytics-funnel"></div>
+      </div>
+      <div style="margin-top:20px">
+        <h4 style="color:var(--accent);margin-bottom:12px">Score vs Outcome</h4>
+        <div id="analytics-scores"></div>
+      </div>
+      <div style="margin-top:20px">
+        <h4 style="color:var(--accent2);margin-bottom:12px">Top Skill Gaps</h4>
+        <div id="analytics-blockers"></div>
+      </div>
+      <div style="margin-top:20px">
+        <h4 style="color:var(--accent2);margin-bottom:12px">Tech Stack Demand</h4>
+        <div id="analytics-tech"></div>
+      </div>
+    </div>
+
+    <!-- ═══ RESEARCH ═══ -->
+    <div class="section" id="sec-research">
+      <h3>🔬 Company Research <span class="count" id="research-count"></span></h3>
+      <div class="card" style="padding:20px">
+        <div class="form-grid">
+          <div class="form-group"><label>Company</label><input id="re-company" placeholder="Google"></div>
+          <div class="form-group"><label>Job Title (optional)</label><input id="re-title" placeholder="Senior Engineer"></div>
+        </div>
+        <div class="form-group full" style="margin-top:12px">
+          <label>Job Description (optional)</label>
+          <textarea id="re-description" style="min-height:60px" placeholder="Paste job description for targeted research..."></textarea>
+        </div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn btn-primary btn-sm" onclick="runResearch()">🔬 Research Company</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadResearchList()">History</button>
+        </div>
+      </div>
+      <div id="research-results" style="margin-top:16px"></div>
+    </div>
+
+    <!-- ═══ TRAINING EVALUATION ═══ -->
+    <div class="section" id="sec-training">
+      <h3>🎓 Training & Certification Evaluator</h3>
+      <div class="card" style="padding:20px">
+        <p class="text-muted text-sm" style="margin-bottom:12px">Evaluate whether a course, certification, or training program is worth your time and money. Get a 6-dimension analysis plus ROI estimate.</p>
+        <div class="form-grid">
+          <div class="form-group"><label>Training / Course Name *</label><input id="tr-name" placeholder="AWS Solutions Architect Professional"></div>
+          <div class="form-group"><label>Provider</label><input id="tr-provider" placeholder="AWS / Coursera / Udemy"></div>
+          <div class="form-group"><label>Duration</label><input id="tr-duration" placeholder="3 months / 40 hours"></div>
+          <div class="form-group"><label>Cost</label><input id="tr-cost" placeholder="300 EUR / Free"></div>
+        </div>
+        <div class="form-group full" style="margin-top:12px">
+          <label>Description / Curriculum</label>
+          <textarea id="tr-description" style="min-height:80px" placeholder="Paste the course description, learning objectives, or curriculum..."></textarea>
+        </div>
+        <div class="form-group full" style="margin-top:8px">
+          <label>Your Target Role (for relevance scoring)</label>
+          <input id="tr-target" placeholder="Senior ML Engineer">
+        </div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn btn-primary btn-sm" onclick="evaluateTraining()">🎓 Evaluate Training</button>
+        </div>
+      </div>
+      <div id="training-results" style="margin-top:16px"></div>
+      <h4 style="margin-top:20px">Past Evaluations</h4>
+      <div id="training-history" class="text-muted text-sm">No evaluations yet.</div>
+    </div>
+
+    <!-- ═══ PROJECT EVALUATION ═══ -->
+    <div class="section" id="sec-projects">
+      <h3>🛠️ Portfolio Project Evaluator</h3>
+      <div class="card" style="padding:20px">
+        <p class="text-muted text-sm" style="margin-bottom:12px">Evaluate a side project or portfolio piece. Get a strategic 80/20 plan to maximize impact with minimum effort.</p>
+        <div class="form-grid">
+          <div class="form-group"><label>Project Name *</label><input id="pj-name" placeholder="Real-time Fraud Detection API"></div>
+          <div class="form-group"><label>Tech Stack</label><input id="pj-stack" placeholder="Python, FastAPI, Kafka, PostgreSQL"></div>
+          <div class="form-group"><label>Status</label><select id="pj-status"><option value="idea">Just an idea</option><option value="started">Started / WIP</option><option value="mvp">MVP done</option><option value="complete">Complete</option></select></div>
+          <div class="form-group"><label>Time Budget</label><input id="pj-time" placeholder="2 weekends / 20 hours"></div>
+        </div>
+        <div class="form-group full" style="margin-top:12px">
+          <label>Project Description</label>
+          <textarea id="pj-description" style="min-height:80px" placeholder="Describe the project, its goals, and what you've built so far..."></textarea>
+        </div>
+        <div class="form-group full" style="margin-top:8px">
+          <label>Target Role (for alignment scoring)</label>
+          <input id="pj-target" placeholder="Backend Engineer / ML Engineer">
+        </div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn btn-primary btn-sm" onclick="evaluateProject()">🛠️ Evaluate Project</button>
+        </div>
+      </div>
+      <div id="project-results" style="margin-top:16px"></div>
+      <h4 style="margin-top:20px">Past Evaluations</h4>
+      <div id="project-history" class="text-muted text-sm">No evaluations yet.</div>
+    </div>
+
+    <!-- ═══ NEGOTIATION TOOLKIT ═══ -->
+    <div class="section" id="sec-negotiation">
+      <h3>💰 Salary Negotiation Toolkit</h3>
+      <div class="card" style="padding:20px">
+        <p class="text-muted text-sm" style="margin-bottom:12px">Generate tailored negotiation scripts, counter-offer strategies, and locale-aware compensation insights (benefits, RTT, 13e mois, bAV, etc).</p>
+        <div class="form-grid">
+          <div class="form-group"><label>Company *</label><input id="ng-company" placeholder="Google"></div>
+          <div class="form-group"><label>Job Title *</label><input id="ng-title" placeholder="Senior Software Engineer"></div>
+          <div class="form-group"><label>Their Offer (annual)</label><input id="ng-offer" placeholder="75,000 EUR"></div>
+          <div class="form-group"><label>Your Target</label><input id="ng-target" placeholder="85,000 EUR"></div>
+          <div class="form-group"><label>Market (locale)</label><select id="ng-locale"><option value="en">International / US / UK</option><option value="fr">France</option><option value="de">Germany / DACH</option></select></div>
+          <div class="form-group"><label>Scenario</label><select id="ng-scenario"><option value="initial">First offer received</option><option value="counter">Counter-offer</option><option value="geo-discount">Geo-discount pushback</option><option value="below-target">Offer below target</option><option value="bonus">Bonus / equity negotiation</option></select></div>
+        </div>
+        <div class="form-group full" style="margin-top:12px">
+          <label>Additional Context (optional)</label>
+          <textarea id="ng-context" style="min-height:60px" placeholder="Any competing offers, special circumstances, or benefits you want to discuss..."></textarea>
+        </div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn btn-primary btn-sm" onclick="generateNegotiation()">💰 Generate Script</button>
+        </div>
+      </div>
+      <div id="negotiation-results" style="margin-top:16px"></div>
+      <h4 style="margin-top:20px">Saved Scripts</h4>
+      <div id="negotiation-history" class="text-muted text-sm">No scripts generated yet.</div>
+    </div>
+
+    <!-- ═══ PROFILE ═══ -->
+    <div class="section" id="sec-profile">
+      <h3>👤 Candidate Profile</h3>
+      <form id="profile-form">
+        <h4 style="margin:12px 0 8px;color:var(--accent)">Basic Information</h4>
+        <div class="form-grid">
+          <div class="form-group"><label>Full Name</label><input id="p-full_name"></div>
+          <div class="form-group"><label>Email</label><input id="p-email" type="email"></div>
+          <div class="form-group"><label>Phone</label><input id="p-phone"></div>
+          <div class="form-group"><label>LinkedIn</label><input id="p-linkedin"></div>
+          <div class="form-group"><label>Location</label><input id="p-location"></div>
+          <div class="form-group"><label>Title</label><input id="p-title"></div>
+          <div class="form-group"><label>Portfolio</label><input id="p-portfolio"></div>
+          <div class="form-group"><label>GitHub</label><input id="p-github"></div>
+        </div>
+        <h4 style="margin:12px 0 8px;color:var(--accent)">Professional</h4>
+        <div class="form-grid">
+          <div class="form-group full"><label>Headline</label><input id="p-headline" placeholder="E.g., Senior AI Engineer with 10+ years in ML pipelines"></div>
+          <div class="form-group"><label>Experience</label><input id="p-experience"></div>
+          <div class="form-group"><label>Skills</label><input id="p-skills"></div>
+          <div class="form-group"><label>Education</label><input id="p-education"></div>
+          <div class="form-group"><label>Languages</label><input id="p-languages"></div>
+          <div class="form-group"><label>Availability</label><input id="p-availability"></div>
+          <div class="form-group"><label>Salary Expectation</label><input id="p-salary_expectation"></div>
+          <div class="form-group"><label>Salary Minimum</label><input id="p-salary_min"></div>
+          <div class="form-group"><label>Visa Status</label><input id="p-visa_status"></div>
+          <div class="form-group"><label>Location Flexibility</label><input id="p-location_flexibility"></div>
+        </div>
+        <h4 style="margin:12px 0 8px;color:var(--accent2)">Narrative & Strategy</h4>
+        <div class="form-grid">
+          <div class="form-group full"><label>Exit Narrative (career story)</label><textarea id="p-exit_narrative" placeholder="Your career transition story..."></textarea></div>
+          <div class="form-group full"><label>Superpowers (JSON array)</label><textarea id="p-superpowers" placeholder='["Fast prototyping", "System design", "Team leadership"]'></textarea></div>
+          <div class="form-group full"><label>Proof Points (JSON array)</label><textarea id="p-proof_points" placeholder='[{"title":"Reduced latency","metric":"40% faster inference"}]'></textarea></div>
+          <div class="form-group full"><label>Target Roles (JSON array)</label><textarea id="p-target_roles" placeholder='["Senior AI Engineer", "ML Platform Lead"]'></textarea></div>
+          <div class="form-group full"><label>CV Text</label><textarea id="p-cv_text" style="min-height:120px"></textarea></div>
+          <div class="form-group full"><label>Cover Letter Template</label><textarea id="p-cover_letter_template"></textarea></div>
+        </div>
+        <div class="toolbar" style="margin-top:16px">
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+          <button type="button" class="btn btn-secondary" onclick="loadProfile()">Reset</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ═══ SESSIONS ═══ -->
+    <div class="section" id="sec-sessions">
+      <h3>📈 Session History</h3>
+      <div class="table-wrap">
+        <table><thead><tr><th>Started</th><th>Keywords</th><th>Location</th><th>Found</th><th>Applied</th><th>Skipped</th><th>Failed</th><th>Duration</th></tr></thead>
+        <tbody id="sessions-body"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ═══ SUBSCRIPTION ═══ -->
+    <div class="section" id="sec-subscription">
+      <h3>💎 Subscription Management</h3>
+      <div id="sub-not-logged" style="display:none">
+        <div class="stat-card" style="text-align:center;padding:32px">
+          <p style="margin-bottom:12px;color:var(--text2)">Log in to manage your subscription</p>
+          <button class="btn btn-primary" onclick="navigateTo('account')">🔐 Go to Account</button>
+        </div>
+      </div>
+      <div id="sub-logged" style="display:none">
+        <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+          <div class="stat-card">
+            <div class="label">Current Plan</div>
+            <div class="value purple" id="sub-plan">Free</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Status</div>
+            <div class="value green" id="sub-status">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Days Remaining</div>
+            <div class="value blue" id="sub-days">—</div>
+          </div>
+        </div>
+
+        <div id="sub-free-cta" style="margin-bottom:20px">
+          <div class="stat-card" style="border:1px solid var(--accent2);background:rgba(139,92,246,.08)">
+            <h4 style="margin-bottom:8px">🚀 Upgrade to Premium</h4>
+            <p style="color:var(--text2);font-size:13px;margin-bottom:12px">Unlock AI-powered CV tailoring, batch processing, negotiation toolkit, and more.</p>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="subCheckout('monthly')">Monthly Plan</button>
+              <button class="btn btn-secondary" style="border-color:var(--accent2);color:var(--accent2)" onclick="subCheckout('yearly')">Yearly Plan (Save 20%)</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="sub-active-info" style="display:none;margin-bottom:20px">
+          <div class="stat-card" style="border:1px solid var(--green)">
+            <p style="margin-bottom:8px">✅ You have an active premium subscription.</p>
+            <p style="color:var(--text2);font-size:13px" id="sub-renew-info"></p>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button class="btn btn-secondary" onclick="subPortal()">Manage in Stripe Portal</button>
+              <button class="btn btn-danger btn-sm" onclick="subPortal()">Cancel Subscription</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-card" style="margin-bottom:20px">
+          <h4 style="margin-bottom:8px">🎟️ Have a discount code?</h4>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="sub-discount-code" placeholder="Enter code" style="background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-size:13px;flex:1">
+            <button class="btn btn-primary btn-sm" onclick="subActivateCode()">Activate</button>
+          </div>
+          <p id="sub-discount-msg" style="margin-top:6px;font-size:12px;color:var(--text2)"></p>
+        </div>
+
+        <div class="stat-card">
+          <h4 style="margin-bottom:8px">Applied Discount Codes</h4>
+          <div id="sub-applied-codes" style="color:var(--text2);font-size:13px">No codes applied yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ACCOUNT ═══ -->
+    <div class="section" id="sec-account">
+      <h3>🔐 Account</h3>
+      <div id="acct-logged-out">
+        <div class="stats-grid" style="grid-template-columns:1fr 1fr">
+          <div class="stat-card" style="padding:24px">
+            <h4 style="margin-bottom:12px">Login</h4>
+            <div class="form-group" style="margin-bottom:8px"><label>Email</label><input id="acct-login-email" type="email" placeholder="you@example.com"></div>
+            <div class="form-group" style="margin-bottom:12px"><label>Password</label><input id="acct-login-pass" type="password" placeholder="••••••••"></div>
+            <button class="btn btn-primary" style="width:100%" onclick="acctLogin()">Log In</button>
+            <p id="acct-login-msg" style="margin-top:6px;font-size:12px;color:var(--red)"></p>
+          </div>
+          <div class="stat-card" style="padding:24px">
+            <h4 style="margin-bottom:12px">Register</h4>
+            <div class="form-group" style="margin-bottom:8px"><label>Name</label><input id="acct-reg-name" placeholder="Your Name"></div>
+            <div class="form-group" style="margin-bottom:8px"><label>Email</label><input id="acct-reg-email" type="email" placeholder="you@example.com"></div>
+            <div class="form-group" style="margin-bottom:12px"><label>Password (8+ chars)</label><input id="acct-reg-pass" type="password" placeholder="••••••••"></div>
+            <button class="btn btn-primary" style="width:100%" onclick="acctRegister()">Create Account</button>
+            <p id="acct-reg-msg" style="margin-top:6px;font-size:12px;color:var(--red)"></p>
+          </div>
+        </div>
+      </div>
+      <div id="acct-logged-in" style="display:none">
+        <div class="stat-card" style="padding:24px;max-width:500px">
+          <h4 style="margin-bottom:12px">👋 Welcome, <span id="acct-user-name"></span></h4>
+          <p style="color:var(--text2);font-size:13px;margin-bottom:4px"><strong>Email:</strong> <span id="acct-user-email"></span></p>
+          <p style="color:var(--text2);font-size:13px;margin-bottom:12px"><strong>Plan:</strong> <span id="acct-user-plan"></span></p>
+          <button class="btn btn-secondary" onclick="acctLogout()">Log Out</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modals -->
+<div class="modal-overlay" id="modal-add-job">
+  <div class="modal">
+    <h3>Add Job to Pipeline</h3>
+    <div class="form-grid">
+      <div class="form-group full"><label>URL</label><input id="aj-url" placeholder="https://..."></div>
+      <div class="form-group"><label>Title</label><input id="aj-title"></div>
+      <div class="form-group"><label>Company</label><input id="aj-company"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-job')">Cancel</button>
+      <button class="btn btn-primary" onclick="addJob()">Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-evaluate">
+  <div class="modal">
+    <h3>Evaluate a Job</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Job (from pipeline)</label><select id="ev-job-select"><option value="">-- select or enter manually --</option></select></div>
+      <div class="form-group"><label>Or enter URL</label><input id="ev-url" placeholder="https://..."></div>
+      <div class="form-group"><label>Title</label><input id="ev-title"></div>
+      <div class="form-group"><label>Company</label><input id="ev-company"></div>
+      <div class="form-group full"><label>Job Description</label><textarea id="ev-description" style="min-height:120px"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-evaluate')">Cancel</button>
+      <button class="btn btn-primary" onclick="evaluateJob()">⚡ Evaluate</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-portal">
+  <div class="modal">
+    <h3>Add Portal</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Company Name</label><input id="ap-company"></div>
+      <div class="form-group"><label>Careers URL</label><input id="ap-careers-url" placeholder="https://company.com/careers"></div>
+      <div class="form-group"><label>API Type</label><select id="ap-api-type">
+        <option value="">None</option><option value="greenhouse">Greenhouse</option>
+        <option value="ashby">Ashby</option><option value="lever">Lever</option>
+        <option value="workday">Workday</option><option value="other">Other</option>
+      </select></div>
+      <div class="form-group"><label>API URL</label><input id="ap-api-url" placeholder="API endpoint"></div>
+      <div class="form-group full"><label>Title Filters (comma-separated)</label><input id="ap-filters" placeholder="engineer, developer, architect"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-portal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addPortal()">Add Portal</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-generate-cv">
+  <div class="modal">
+    <h3>Generate Tailored CV</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Job (from pipeline)</label><select id="cv-job-select"><option value="">-- select --</option></select></div>
+      <div class="form-group"><label>Or: Job Title</label><input id="cv-title"></div>
+      <div class="form-group"><label>Company</label><input id="cv-company"></div>
+      <div class="form-group full"><label>Job Description</label><textarea id="cv-description"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-generate-cv')">Cancel</button>
+      <button class="btn btn-primary" onclick="generateCv()">📄 Generate</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-cover-letter">
+  <div class="modal">
+    <h3>Generate Cover Letter</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Job (from pipeline)</label><select id="cl-job-select"><option value="">-- select --</option></select></div>
+      <div class="form-group"><label>Tone</label><select id="cl-tone">
+        <option value="professional">Professional</option><option value="confident">Confident ("I choose you")</option><option value="humble">Humble</option>
+      </select></div>
+      <div class="form-group"><label>Title</label><input id="cl-title"></div>
+      <div class="form-group"><label>Company</label><input id="cl-company"></div>
+      <div class="form-group full"><label>Job Description</label><textarea id="cl-description"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-cover-letter')">Cancel</button>
+      <button class="btn btn-primary" onclick="generateCoverLetter()">✍️ Generate</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-interview-prep">
+  <div class="modal">
+    <h3>Generate Interview Prep</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Job (from pipeline)</label><select id="ip-job-select"><option value="">-- select --</option></select></div>
+      <div class="form-group"><label>Title</label><input id="ip-title"></div>
+      <div class="form-group"><label>Company</label><input id="ip-company"></div>
+      <div class="form-group full"><label>Job Description</label><textarea id="ip-description"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-interview-prep')">Cancel</button>
+      <button class="btn btn-primary" onclick="generateInterviewPrep()">🎯 Generate</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>

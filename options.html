@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>AutoApply V2 — Configuration</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --bg: #f5f1eb; --surface: #ffffff; --card: #faf8f4;
+      --text: #1e293b; --text2: #475569; --text3: #94a3b8;
+      --border: #e8e4de; --border-focus: #c4bfb6;
+      --accent: #6366f1; --accent2: #a78bfa;
+      --gradient-primary: linear-gradient(135deg, #6366f1, #8b5cf6);
+      --green: #22c55e; --orange: #f59e0b; --red: #ef4444;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,.04);
+      --shadow: 0 4px 16px rgba(0,0,0,.06);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,.08);
+      --radius: 14px; --radius-sm: 8px;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a; --surface: #1e293b; --card: #1e293b;
+      --text: #f1f5f9; --text2: #94a3b8; --text3: #64748b;
+      --border: #334155; --border-focus: #475569;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,.2);
+      --shadow: 0 4px 16px rgba(0,0,0,.3);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,.4);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+      padding: 32px 20px; min-height: 100vh;
+    }
+    [data-theme="light"] body {
+      background-image:
+        radial-gradient(ellipse at 20% 50%, rgba(99,102,241,.03) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, rgba(168,85,247,.03) 0%, transparent 50%);
+    }
+    .container { max-width: 760px; margin: 0 auto; }
+    .page-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 28px;
+    }
+    .page-header h1 {
+      font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+      display: flex; align-items: center; gap: 10px;
+      background: var(--gradient-primary); -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .theme-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px 12px; cursor: pointer;
+      font-size: 16px; transition: all .2s; line-height: 1;
+    }
+    .theme-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    h2 {
+      font-size: 14px; font-weight: 700; color: var(--text);
+      margin-bottom: 16px; padding-bottom: 10px;
+      border-bottom: 2px solid var(--accent); display: flex;
+      align-items: center; gap: 8px;
+    }
+
+    .card {
+      background: var(--surface); border-radius: var(--radius);
+      padding: 24px; margin-bottom: 16px;
+      box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+      transition: box-shadow .2s;
+    }
+    .card:hover { box-shadow: var(--shadow); }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block; font-size: 11px; font-weight: 700;
+      color: var(--text3); margin-bottom: 6px;
+      text-transform: uppercase; letter-spacing: .5px;
+    }
+    .form-group input[type="text"],
+    .form-group input[type="email"],
+    .form-group input[type="tel"],
+    .form-group input[type="url"],
+    .form-group input[type="number"],
+    .form-group input[type="password"],
+    .form-group textarea {
+      width: 100%; padding: 11px 14px;
+      border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      font-size: 13px; transition: all 0.2s cubic-bezier(.4,0,.2,1);
+      font-family: inherit; background: var(--card); color: var(--text);
+    }
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(99,102,241,.08);
+    }
+    .form-group input:hover,
+    .form-group textarea:hover { border-color: var(--border-focus); }
+    .form-group textarea { min-height: 100px; resize: vertical; }
+    .form-group .hint { font-size: 11px; color: var(--text3); margin-top: 5px; line-height: 1.5; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* CV Upload Section */
+    .cv-upload-area {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius); padding: 36px;
+      text-align: center; cursor: pointer;
+      transition: all 0.3s cubic-bezier(.4,0,.2,1);
+      background: var(--card); margin-bottom: 14px;
+    }
+    .cv-upload-area:hover, .cv-upload-area.dragover {
+      border-color: var(--accent); background: rgba(99,102,241,.04);
+      transform: translateY(-2px);
+    }
+    .cv-upload-area .icon { font-size: 40px; margin-bottom: 10px; }
+    .cv-upload-area .text { font-size: 13px; color: var(--text2); font-weight: 600; }
+    .cv-upload-area .formats { font-size: 11px; color: var(--text3); margin-top: 6px; }
+    .cv-upload-area input[type="file"] { display: none; }
+
+    .cv-preview {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px;
+      max-height: 300px; overflow-y: auto;
+      font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
+      font-size: 12px; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-word;
+      margin-bottom: 14px; color: var(--text2);
+    }
+
+    .ocr-status {
+      padding: 10px 16px; border-radius: var(--radius-sm);
+      font-size: 13px; margin-bottom: 14px; display: none; font-weight: 600;
+    }
+    .ocr-status.processing { display: block; background: rgba(245,158,11,.1); color: #d97706; }
+    .ocr-status.success { display: block; background: rgba(34,197,94,.08); color: #16a34a; }
+    .ocr-status.error { display: block; background: rgba(239,68,68,.06); color: #dc2626; }
+
+    /* Progress bar */
+    .progress-bar {
+      width: 100%; height: 4px;
+      background: var(--border); border-radius: 2px;
+      overflow: hidden; margin-top: 8px; display: none;
+    }
+    .progress-bar.active { display: block; }
+    .progress-bar .progress {
+      height: 100%; background: var(--gradient-primary);
+      border-radius: 2px; transition: width 0.3s;
+    }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 12px; margin-top: 24px; }
+    button {
+      padding: 12px 24px; border: none; border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: all 0.2s cubic-bezier(.4,0,.2,1); font-family: inherit;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: scale(.97); }
+    .btn-save {
+      background: var(--gradient-primary); color: white; flex: 1;
+      box-shadow: 0 2px 12px rgba(99,102,241,.25);
+    }
+    .btn-save:hover { box-shadow: 0 6px 24px rgba(99,102,241,.35); }
+    .btn-reset {
+      background: linear-gradient(135deg, #ef4444, #dc2626); color: white;
+      box-shadow: 0 2px 8px rgba(239,68,68,.2);
+    }
+    .btn-extract {
+      background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+      color: white; width: 100%;
+      box-shadow: 0 2px 8px rgba(139,92,246,.2);
+    }
+
+    /* Toast notification */
+    .toast {
+      position: fixed; top: 20px; right: 20px;
+      padding: 14px 22px; border-radius: var(--radius-sm);
+      color: white; font-weight: 700; font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.15);
+      z-index: 9999; transform: translateX(120%);
+      transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+    }
+    .toast.show { transform: translateX(0); }
+    .toast.success { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .toast.error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+    /* Settings grid */
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .settings-grid .form-group { margin-bottom: 0; }
+
+    /* Blacklist styling */
+    .blacklist-count {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(239,68,68,.1); color: var(--red);
+      font-size: 11px; font-weight: 800;
+      padding: 2px 10px; border-radius: 12px; margin-left: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-header">
+      <h1>🚀 AutoApply V2 — Configuration</h1>
+      <button class="theme-btn" id="themeToggleOpt" title="Toggle theme">🌙</button>
+    </div>
+
+    <!-- Profile -->
+    <div class="card">
+      <h2>👤 Profil Candidat</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nom complet</label>
+          <input type="text" id="fullName" placeholder="Prénom Nom">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="email" placeholder="email@example.com">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input type="tel" id="phone" placeholder="+33744241119">
+        </div>
+        <div class="form-group">
+          <label>Localisation</label>
+          <input type="text" id="location" placeholder="Paris, France">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Titre professionnel</label>
+          <input type="text" id="title" placeholder="Ex: Chef de projet, Commercial, Comptable...">
+        </div>
+        <div class="form-group">
+          <label>LinkedIn</label>
+          <input type="url" id="linkedin" placeholder="linkedin.com/in/...">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Expérience</label>
+        <input type="text" id="experience" placeholder="Ex: 5 ans en gestion de projet, marketing digital...">
+      </div>
+      <div class="form-group">
+        <label>Compétences clés</label>
+        <textarea id="stack" rows="2" placeholder="Ex: Gestion de projet, Vente, Marketing, Communication, Excel, SAP..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Formation</label>
+          <input type="text" id="education" placeholder="Master Informatique, ...">
+        </div>
+        <div class="form-group">
+          <label>Langues</label>
+          <input type="text" id="languages" placeholder="Français (natif), Anglais (courant)">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Disponibilité</label>
+          <input type="text" id="availability" placeholder="Immédiatement">
+        </div>
+        <div class="form-group">
+          <label>Prétentions salariales</label>
+          <input type="text" id="salaryExpectation" placeholder="45000€/an ou selon poste">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Lettre de motivation par défaut (optionnel)</label>
+        <textarea id="coverLetterDefault" rows="4" placeholder="Texte de motivation standard utilisé quand demandé..."></textarea>
+      </div>
+    </div>
+
+    <!-- CV Upload & OCR -->
+    <div class="card">
+      <h2>📄 CV / Résumé (OCR extraction)</h2>
+      <p style="font-size:13px; color:#666; margin-bottom:12px;">
+        Uploadez votre CV (image PNG/JPG ou PDF) pour extraire le texte automatiquement.
+        Le texte extrait sera utilisé comme contexte pour répondre aux questions.
+      </p>
+
+      <div class="cv-upload-area" id="cvUploadArea">
+        <div class="icon">📎</div>
+        <div class="text">Cliquez ou glissez votre CV ici</div>
+        <div class="formats">PNG, JPG, PDF (max 10 MB)</div>
+        <input type="file" id="cvFileInput" accept="image/*,.pdf">
+      </div>
+
+      <div class="ocr-status" id="ocrStatus"></div>
+      <div class="progress-bar" id="ocrProgress">
+        <div class="progress" id="ocrProgressBar" style="width: 0%"></div>
+      </div>
+
+      <button class="btn-extract" id="extractBtn" style="display:none">🔍 Extraire le texte (OCR)</button>
+
+      <div class="form-group" style="margin-top: 12px;">
+        <label>Contexte CV (texte extrait ou saisi manuellement)</label>
+        <textarea id="cvText" rows="8" placeholder="Collez ici le texte de votre CV, ou uploadez une image/PDF ci-dessus pour extraction automatique...
+
+Ce texte sera utilisé comme contexte pour Mistral AI afin de répondre aux questions des recruteurs lors de la candidature."></textarea>
+        <div class="hint">Ce texte est envoyé à Mistral AI pour contextualiser les réponses. Vous pouvez le modifier manuellement.</div>
+      </div>
+    </div>
+
+    <!-- Blacklist Companies -->
+    <div class="card">
+      <h2>🚫 Entreprises Blacklistées <span class="blacklist-count" id="blacklistCount" style="display:none">0</span></h2>
+      <div class="form-group">
+        <label>Entreprises à ignorer (une par ligne)</label>
+        <textarea id="blacklistedCompanies" rows="6" placeholder="Capgemini
+Accenture
+Atos
+Sopra Steria
+..."></textarea>
+        <div class="hint">Les offres de ces entreprises seront automatiquement ignorées pendant les sessions. Correspondance partielle insensible à la casse (ex: "capgemini" bloquera aussi "Capgemini Engineering").</div>
+      </div>
+    </div>
+
+    <!-- Auto-Apply Settings -->
+    <div class="card">
+      <h2>⚙️ Paramètres AutoApply</h2>
+      <div class="settings-grid">
+        <div class="form-group">
+          <label>Max jobs par session</label>
+          <input type="number" id="maxJobsPerSession" min="1" max="100" value="25">
+        </div>
+        <div class="form-group">
+          <label>Délai min entre jobs (ms)</label>
+          <input type="number" id="delayJobMin" min="3000" max="60000" value="8000">
+        </div>
+        <div class="form-group">
+          <label>Délai max entre jobs (ms)</label>
+          <input type="number" id="delayJobMax" min="5000" max="120000" value="20000">
+        </div>
+        <div class="form-group">
+          <label>Délai min entre étapes (ms)</label>
+          <input type="number" id="delayStepMin" min="500" max="10000" value="1500">
+        </div>
+        <div class="form-group">
+          <label>Délai max entre étapes (ms)</label>
+          <input type="number" id="delayStepMax" min="1000" max="20000" value="4000">
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="btn-row">
+      <button class="btn-save" id="saveBtn">💾 Sauvegarder tout</button>
+      <button class="btn-reset" id="resetBtn">🗑 Réinitialiser historique</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Theme sync
+    (function initOptTheme() {
+      const saved = localStorage.getItem('autoapply_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+      const btn = document.getElementById('themeToggleOpt');
+      if (btn) btn.textContent = saved === 'dark' ? '☀️' : '🌙';
+    })();
+    document.getElementById('themeToggleOpt')?.addEventListener('click', function() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('autoapply_theme', next);
+      this.textContent = next === 'dark' ? '☀️' : '🌙';
+    });
+  </script>
+  <script src="options.js"></script>
+</body>
+</html>
